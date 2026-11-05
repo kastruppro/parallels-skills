@@ -13,22 +13,39 @@ prlctl list --info "$VM"
 ```bash
 prlctl exec "$VM" --current-user cmd.exe /d /s /c ver
 prlctl exec "$VM" --current-user whoami.exe
-prlctl exec "$VM" --current-user powershell.exe -NoProfile -NonInteractive \
-  -Command '$PSVersionTable.PSVersion.ToString()'
+printf '%s' '$PSVersionTable.PSVersion.ToString()' | sh "$SKILL_DIR/scripts/parallels-ps" --vm "$VM"
 ```
 
-PowerShell exists as `powershell.exe` on Windows PowerShell installations. Use `pwsh.exe` only after detecting PowerShell 7.
-
-## Operating-System and Service Inspection
+Windows PowerShell 5.1 (`powershell.exe`) is always present. Use PowerShell 7 (`pwsh.exe`, helper flag `--pwsh`) only after detecting it:
 
 ```bash
-prlctl exec "$VM" --current-user powershell.exe -NoProfile -NonInteractive \
-  -Command 'Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,OSArchitecture | Format-List'
-prlctl exec "$VM" --current-user powershell.exe -NoProfile -NonInteractive \
-  -Command 'Get-Service | Where-Object Status -eq Running | Select-Object -First 10 Name,Status'
+printf '%s' '(Get-Command pwsh.exe -ErrorAction SilentlyContinue).Source' | sh "$SKILL_DIR/scripts/parallels-ps" --vm "$VM"
 ```
 
-Complex PowerShell quoting crosses the macOS shell and Parallels transport. Test with a harmless expression first. For long scripts, use a narrowly scoped shared folder and invoke a signed or otherwise trusted `.ps1` file under the guest's execution policy.
+## Running PowerShell
+
+Anything beyond a one-word expression goes through the helper. Inline `-Command` breaks on quotes, `$_`, backslash paths and `-replace` as they pass the host shell, `prlctl` and PowerShell's parser, and the guest command line is capped at about 3,900 characters.
+
+```bash
+PS="$SKILL_DIR/scripts/parallels-ps"
+
+sh "$PS" --vm "$VM" <<'EOF'
+Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, OSArchitecture | Format-List
+Get-Service | Where-Object Status -eq Running | Select-Object -First 10 Name, Status
+EOF
+
+sh "$PS" --vm "$VM" ./inventory.ps1     # a host-side script file of any length
+```
+
+What it does:
+
+- Runs as `--current-user` with `-NoProfile -NonInteractive`, output as UTF-8 without ANSI colour. Add `--pwsh` for PowerShell 7.
+- Up to about 1,100 characters of script: one `-EncodedCommand` call (UTF-16LE base64).
+- Longer: uploads the script in chunks to `%TEMP%\parallels-ps-*` in the guest, runs it as a script block, and deletes the chunks. No shared folder, no `.ps1` execution policy involved.
+- Turns PowerShell's CLIXML error stream into plain text and returns the script's exit code (`exit 3` gives 3, an unhandled `throw` gives 1).
+- Retries only Parallels transport errors (`PrlJob_*: Invalid argument`) that never reached the guest.
+
+Write scripts with single-quoted PowerShell literals for paths (`'C:\Program Files'`) and keep the host here-doc quoted (`<<'EOF'`). Do not build your own base64 pipeline or copy `.ps1` files through a shared folder.
 
 ## Package Work
 
@@ -49,12 +66,15 @@ Package installation can prompt, reboot, or require elevation. Do not assume `--
 
 ## Windows Paths
 
-When the host shell would interpret `$`, backslashes, spaces, or wildcard characters, quote the entire PowerShell command with host-side single quotes. Prefer PowerShell literal paths in the guest:
+Prefer PowerShell literal paths in single quotes, sent through the helper so no host shell or transport layer touches them:
 
 ```bash
-prlctl exec "$VM" --current-user powershell.exe -NoProfile -NonInteractive \
-  -Command 'Get-Item -LiteralPath "C:\Program Files"'
+sh "$SKILL_DIR/scripts/parallels-ps" --vm "$VM" <<'EOF'
+Get-Item -LiteralPath 'C:\Program Files'
+EOF
 ```
+
+For `cmd.exe`, a digit right before `>` is read as a handle (`echo 1>>file` writes nothing); put the redirection first: `>"%TEMP%\out.txt" echo 1`.
 
 ## GUI and Recovery Flows
 

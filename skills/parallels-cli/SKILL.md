@@ -103,7 +103,17 @@ Use Parallels Tools-backed execution for shell or PowerShell work:
 prlctl exec "$VM" --current-user <program> <arg>...
 ```
 
-Pass an executable and arguments directly. Use a guest shell only for pipes, redirection, expansion, or compound statements. Never expose passwords or tokens in command arguments, logs, screenshots, or repository files. See [references/guest-operations.md](references/guest-operations.md), [references/linux-examples.md](references/linux-examples.md), and [references/windows-examples.md](references/windows-examples.md).
+Pass an executable and arguments directly. Use a guest shell only for pipes, redirection, expansion, or compound statements.
+
+For PowerShell in a Windows guest, always use the helper instead of `powershell.exe -Command`. Inline quotes, `$`, backslashes and `-replace` get mangled between the host shell and the guest, and `prlctl exec` fails with a misleading "Unable to open new session" once the command line passes about 3,900 characters. The helper takes the script as a file or on stdin (add `--pwsh` for PowerShell 7), picks `-EncodedCommand` or a chunked upload by size, returns plain-text output and errors, and passes the exit code through:
+
+```bash
+sh "$SKILL_DIR/scripts/parallels-ps" --vm "$VM" <<'EOF'
+Get-Item -LiteralPath 'C:\Program Files' | Select-Object FullName, LastWriteTime
+EOF
+```
+
+Keep the here-doc delimiter quoted (`<<'EOF'`) so the host shell leaves the script alone. Do not fall back to hand-made base64 or `.ps1` files in a shared folder. Never expose passwords or tokens in command arguments, logs, screenshots, or repository files. See [references/guest-operations.md](references/guest-operations.md), [references/linux-examples.md](references/linux-examples.md), and [references/windows-examples.md](references/windows-examples.md).
 
 ### Capture and drive the console
 

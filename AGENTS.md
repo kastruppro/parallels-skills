@@ -16,7 +16,9 @@ Based on [wieslawsoltes/ParallelsSkill](https://github.com/wieslawsoltes/Paralle
 ```
 skills/parallels-cli/SKILL.md                  the skill; `name` in frontmatter == folder name
 skills/parallels-cli/references/               topic guides, loaded on demand from SKILL.md
-skills/parallels-cli/scripts/parallels-doctor  the only code: read-only inventory (POSIX sh)
+skills/parallels-cli/scripts/parallels-doctor  read-only host and VM inventory (POSIX sh)
+skills/parallels-cli/scripts/parallels-ps      runs PowerShell in a Windows guest without quoting/length limits
+skills/parallels-cli/scripts/tests/            smoke test for parallels-ps against a real Windows VM
 skills/parallels-cli/agents/openai.yaml        Codex UI metadata for the skill
 .claude-plugin/plugin.json                     Claude Code plugin "parallels" (skills only)
 .claude-plugin/marketplace.json                marketplace "parallels-skills", one plugin, source "./"
@@ -32,7 +34,10 @@ skills/parallels-cli/agents/openai.yaml        Codex UI metadata for the skill
   a relative path one level from `SKILL.md`.
 - Write tool-neutral instructions. Refer to the script as `$SKILL_DIR/scripts/...` so it works
   wherever the skill is installed.
-- `parallels-doctor` must stay read-only and POSIX `sh`.
+- Scripts are POSIX `sh` with only macOS built-ins (`awk`, `iconv`, `base64`, `fold`).
+  `parallels-doctor` must stay read-only.
+- PowerShell in a Windows guest always goes through `parallels-ps`; never document inline
+  `powershell.exe -Command`, hand-made base64 or shared-folder `.ps1` workarounds.
 - Treat local `prlctl <cmd> --help` as the syntax authority; cite first-party Parallels docs for
   new workflows.
 - No absolute paths to anyone's machine, no real VM names, UUIDs or credentials. Use placeholders.
@@ -47,9 +52,13 @@ npx skills add ./ --list
 # plugin + marketplace manifests
 claude plugin validate .
 
-# doctor script syntax, and a read-only smoke run on a Mac with Parallels
+# script syntax, a read-only doctor run, and the parallels-ps smoke test on a Mac with a
+# running Windows VM
 sh -n skills/parallels-cli/scripts/parallels-doctor
+sh -n skills/parallels-cli/scripts/parallels-ps
 sh skills/parallels-cli/scripts/parallels-doctor
+sh skills/parallels-cli/scripts/tests/parallels-ps-smoke.sh '<windows-vm-name-or-uuid>'
+sh skills/parallels-cli/scripts/tests/parallels-ps-smoke.sh '<windows-vm-name-or-uuid>' --pwsh
 
 # no personal paths
 git grep -nE "/Users/|/home/[a-z]" -- skills && echo "FOUND - fix before commit"

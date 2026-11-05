@@ -1,0 +1,162 @@
+#!/bin/sh
+
+set -eu
+
+usage() {
+  printf '%s\n' "Usage: parallels-ps --vm <name-or-uuid> [--pwsh] [script.ps1]"
+  printf '%s\n' "Run a PowerShell script (file or stdin) in a Windows guest as the current user."
+  printf '%s\n' "No quoting or length limits: short scripts go as -EncodedCommand, long ones are"
+  printf '%s\n' "uploaded in chunks to the guest's %TEMP% and removed after the run."
+  printf '%s\n' "--pwsh runs PowerShell 7 (pwsh.exe) instead of Windows PowerShell (powershell.exe)."
+}
+
+vm=''
+src='-'
+shell='powershell.exe'
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --vm)
+      if [ "$#" -lt 2 ]; then
+        printf '%s\n' "error: --vm requires a name or UUID" >&2
+        exit 2
+      fi
+      vm=$2
+      shift 2
+      ;;
+    --pwsh)
+      shell='pwsh.exe'
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    -*)
+      if [ "$1" != '-' ]; then
+        printf '%s\n' "error: unknown argument: $1" >&2
+        usage >&2
+        exit 2
+      fi
+      src=$1
+      shift
+      ;;
+    *)
+      src=$1
+      shift
+      ;;
+  esac
+done
+
+if [ -z "$vm" ]; then
+  printf '%s\n' "error: --vm is required" >&2
+  usage >&2
+  exit 2
+fi
+
+# UTF-8 output so non-ASCII text survives (the guest console code page is not UTF-8), and no
+# ANSI colour in PowerShell 7 table output; $PSStyle does not exist in Windows PowerShell 5.1.
+prelude="\$ProgressPreference = 'SilentlyContinue'; [Console]::OutputEncoding = [Text.UTF8Encoding]::new(\$false); if (\$PSStyle) { \$PSStyle.OutputRendering = 'PlainText' }"
+script="$prelude
+$(cat -- "$src")"
+
+err=$(mktemp -t parallels-ps)
+trap 'rm -f "$err"' EXIT
+
+# Retry only Parallels transport errors (PrlJob_*: Invalid argument, about 1 in 10 calls on
+# Parallels 27): in testing those calls never started in the guest, so a retry cannot run twice.
+prl() {
+  attempt=1
+  while :; do
+    status=0
+    prlctl exec "$vm" --current-user "$@" </dev/null 2>"$err" || status=$?
+    if [ "$status" -ne 0 ] && [ "$attempt" -lt 5 ] &&
+      grep -q '^PrlJob_[A-Za-z]*: Invalid argument' "$err"; then
+      attempt=$((attempt + 1))
+      sleep 1
+      continue
+    fi
+    clixml_to_text <"$err" >&2
+    return "$status"
+  done
+}
+
+# -EncodedCommand always writes the error stream as CLIXML (PowerShell 7 with ANSI colour codes
+# inside, whatever $PSStyle says); print the plain text.
+clixml_to_text() {
+  awk '
+    { sub(/\r$/, "") }
+    /^#< CLIXML$/ { next }
+    !/^<Objs / { print; next }
+    {
+      s = $0
+      while (match(s, /<S S="[A-Za-z]*">[^<]*<\/S>/)) {
+        m = substr(s, RSTART, RLENGTH)
+        s = substr(s, RSTART + RLENGTH)
+        stream = m
+        sub(/^<S S="/, "", stream)
+        sub(/".*/, "", stream)
+        sub(/^<S S="[A-Za-z]*">/, "", m)
+        sub(/<\/S>$/, "", m)
+        gsub(/_x001B_\[[0-9;]*[A-Za-z]/, "", m)
+        gsub(/_x000D__x000A_/, "\n", m)
+        gsub(/_x000A_/, "\n", m)
+        gsub(/&lt;/, "<", m)
+        gsub(/&gt;/, ">", m)
+        gsub(/&quot;/, "\"", m)
+        gsub(/&apos;/, "\047", m)
+        gsub(/&amp;/, "\\&", m)
+        if (stream != "Error") m = toupper(stream) ": " m
+        if (m !~ /\n$/) m = m "\n"
+        printf "%s", m
+      }
+    }
+  '
+}
+
+encode_ps() {
+  printf '%s' "$1" | iconv -f UTF-8 -t UTF-16LE | base64 | tr -d '\n'
+}
+
+# prlctl exec fails with "Unable to open new session" once the whole guest command line
+# passes about 3,900 characters; keep each call well under that.
+enc=$(encode_ps "$script")
+if [ "${#enc}" -le 3400 ]; then
+  status=0
+  prl "$shell" -NoProfile -NonInteractive -EncodedCommand "$enc" || status=$?
+  exit "$status"
+fi
+
+id="parallels-ps-$$-$(date +%s)"
+cleanup_guest() {
+  prl cmd.exe /d /c "del /q \"%TEMP%\\$id.*\"" >/dev/null 2>&1 || true
+}
+
+# One file per chunk, written with overwrite, so a retried chunk cannot be duplicated.
+# Base64 holds only A-Z a-z 0-9 + / = and needs no quoting in cmd.
+parts=0
+for chunk in $(printf '%s' "$script" | base64 | tr -d '\n' | fold -w 3600); do
+  parts=$((parts + 1))
+  if ! prl cmd.exe /d /c ">\"%TEMP%\\$id.$(printf '%05d' "$parts")\" echo $chunk"; then
+    printf '%s\n' "error: upload of chunk $parts failed" >&2
+    cleanup_guest
+    exit 1
+  fi
+done
+
+runner=$(cat <<EOF
+$prelude
+\$parts = @(Get-ChildItem -LiteralPath \$env:TEMP -Filter '$id.*' | Sort-Object Name)
+try {
+  if (\$parts.Count -ne $parts) { throw "expected $parts uploaded chunks, found \$(\$parts.Count)" }
+  \$b64 = -join (\$parts | ForEach-Object { (Get-Content -LiteralPath \$_.FullName -Raw).Trim() })
+} finally {
+  \$parts | Remove-Item -Force
+}
+& ([ScriptBlock]::Create([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(\$b64))))
+EOF
+)
+
+status=0
+prl "$shell" -NoProfile -NonInteractive -EncodedCommand "$(encode_ps "$runner")" || status=$?
+exit "$status"

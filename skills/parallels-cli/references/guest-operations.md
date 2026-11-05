@@ -24,10 +24,13 @@ Use direct executable arguments for deterministic behavior. For shell features:
 
 ```bash
 prlctl exec "$VM" --current-user /bin/sh -lc '<guest-shell-command>'
-prlctl exec "$VM" --current-user powershell.exe -NoProfile -Command '<powershell-command>'
 ```
 
-Keep the shell payload a single guest argument. Quoting passes through the host shell and the Parallels transport, so test complex quoting with a harmless command first. For long scripts, put a script in a narrowly scoped shared folder and execute the guest path.
+Keep the shell payload a single guest argument. Quoting passes through the host shell and the Parallels transport, so test complex quoting with a harmless command first. The whole guest command line must stay under about 3,900 characters; longer ones fail with "Unable to open new session", not a length error.
+
+For any PowerShell in a Windows guest, use `sh "$SKILL_DIR/scripts/parallels-ps" --vm "$VM" [file]` (script on stdin when no file is given) instead of `-Command`. It needs no shared folder and no execution-policy change. Details and examples: [windows-examples.md](windows-examples.md).
+
+`prlctl exec` occasionally fails with `PrlJob_Wait`, `PrlJob_GetResult` or `PrlJob_GetRetCode: Invalid argument` (about 1 in 10 calls on Parallels 27). In testing those calls never reached the guest, so rerunning the same command is safe; `parallels-ps` does this itself.
 
 Avoid `--password`: process listings and logs can expose it. Prefer `--current-user` when a suitable guest session exists, interactive authentication, or an approved external secret mechanism.
 

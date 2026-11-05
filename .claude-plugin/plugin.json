@@ -1,7 +1,7 @@
 {
   "name": "parallels",
   "displayName": "Parallels Desktop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Automate Parallels Desktop for Mac and its Linux or Windows VMs with prlctl and prlsrvctl: inventory, lifecycle, configuration, guest commands, snapshots, clones, networking and safe recovery.",
   "author": {
     "name": "kastruppro"

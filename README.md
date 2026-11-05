@@ -14,7 +14,7 @@ any other agent that reads [Agent Skills](https://agentskills.io).
 
 | Skill | What it does |
 |-------|--------------|
-| `parallels-cli` | Inventory, lifecycle (start, stop, suspend, clone, move, archive, unregister), CPU, memory, disks, network adapters, USB and shared folders, guest commands via Parallels Tools, screenshots and key events, snapshots and backups, host networks and preferences, sharp GNOME Retina/HiDPI scaling. Includes `parallels-doctor`, a read-only host and VM inventory. |
+| `parallels-cli` | Inventory, lifecycle (start, stop, suspend, clone, move, archive, unregister), CPU, memory, disks, network adapters, USB and shared folders, guest commands via Parallels Tools, screenshots and key events, snapshots and backups, host networks and preferences, sharp GNOME Retina/HiDPI scaling. Includes `parallels-doctor`, a read-only host and VM inventory, and `parallels-ps`, which runs PowerShell of any length in a Windows guest without quoting problems. |
 
 ## Install
 
