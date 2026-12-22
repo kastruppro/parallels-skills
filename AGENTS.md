@@ -52,8 +52,8 @@ npx skills add ./ --list
 # plugin + marketplace manifests
 claude plugin validate .
 
-# script syntax, a read-only doctor run, and the parallels-ps smoke test on a Mac with a
-# running Windows VM
+# script syntax, a read-only doctor run, and the parallels-ps smoke test. The last three commands
+# need a Mac with Parallels Desktop and a running Windows VM; without that, report them as not run
 sh -n skills/parallels-cli/scripts/parallels-doctor
 sh -n skills/parallels-cli/scripts/parallels-ps
 sh skills/parallels-cli/scripts/parallels-doctor
