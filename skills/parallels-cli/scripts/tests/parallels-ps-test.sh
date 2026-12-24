@@ -180,6 +180,13 @@ both 'quote characters' "0 ' ‘ ’ ‚ ‛" "@'
 ' ‘ ’ ‚ ‛
 '@"
 both 'no runner variables' '0 clean' 'if ($b64 -or $parts) { exit 7 }; "clean"'
+both 'cut off after =' '1 ' '"a"
+$x ='
+both 'trailing comment' '0 a' '"a" # done'
+both 'here-string last' '0 a' "@'
+a
+'@"
+both 'empty script' '0 ' ''
 both 'trailing backtick' '1 ' 'Get-Item /nope-1 `'
 
 # a piece the runner cannot read must never end as success

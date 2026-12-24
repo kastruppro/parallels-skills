@@ -71,12 +71,12 @@ fi
 
 # The user's text stays alone in its own script block, so that param(), [CmdletBinding()] and using
 # can be its first statement. $? of its last command can only be read inside the block; the two
-# newlines also end a trailing backtick.
+# newlines end a trailing backtick, and the semicolon keeps a cut-off "\$x =" a parse error.
 # shortcut: a script that leaves by "return" right after a failed command exits 0, fix when
 # PowerShell lets a caller read a script block's $?.
 user="$user
 
-if (-not \$?) { exit 1 }"
+;if (-not \$?) { exit 1 }"
 
 # The text as a PowerShell string literal; PowerShell also ends one at the typographic quotes.
 block="& ([ScriptBlock]::Create('$(printf '%s\n' "$user" |
