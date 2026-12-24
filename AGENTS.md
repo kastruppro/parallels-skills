@@ -34,7 +34,8 @@ skills/parallels-cli/agents/openai.yaml        Codex UI metadata for the skill
   a relative path one level from `SKILL.md`.
 - Write tool-neutral instructions. Refer to the script as `$SKILL_DIR/scripts/...` so it works
   wherever the skill is installed.
-- Scripts are POSIX `sh` with only macOS built-ins (`awk`, `iconv`, `base64`, `fold`).
+- Scripts are POSIX `sh` with only macOS built-ins (`awk`, `iconv`, `base64`, `fold`, and `perl` for the
+  time limit on the guest clean-up, which runs without a limit if `perl` is missing).
   `parallels-doctor` must stay read-only.
 - PowerShell in a Windows guest always goes through `parallels-ps`; never document inline
   `powershell.exe -Command`, hand-made base64 or shared-folder `.ps1` workarounds.

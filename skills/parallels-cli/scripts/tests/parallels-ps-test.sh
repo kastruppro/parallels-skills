@@ -23,6 +23,7 @@ if [ "$1" = cmd.exe ]; then
   case $cmd in
     del*)
       echo del >>"$FAKE/calls"
+      [ "${FAKE_HANG_DEL:-}" != 1 ] || exec sleep 60
       chmod u+w "$FAKE/guest"
       [ "${FAKE_NO_DEL:-}" != 1 ] || exit 9
       # a second Ctrl-C reaches the helper and its delete call alike
@@ -244,6 +245,15 @@ if need_pwsh 'empty piece'; then
 fi
 # the runner's own error setting does not reach the user's script
 both 'error preference' '0 Continue' '"$ErrorActionPreference"'
+
+# a delete call that hangs is given up, and the exit code of the run stays
+printf '"x"\n' >"$s"
+pad "$s"
+export FAKE_NO_SHELL=1 FAKE_HANG_DEL=1 PARALLELS_PS_CLEANUP_SECONDS=2
+start=$(date +%s)
+run "$s"
+check 'hanging delete: exit code, given up in time' "$status $([ $(($(date +%s) - start)) -lt 40 ] && echo yes)" '127 yes'
+unset FAKE_NO_SHELL FAKE_HANG_DEL PARALLELS_PS_CLEANUP_SECONDS
 
 # the doctor goes on to the chosen VM when the network list fails (the fake prlsrvctl does)
 status=0

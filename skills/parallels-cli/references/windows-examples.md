@@ -41,7 +41,7 @@ What it does:
 
 - Runs as `--current-user` with `-NoProfile -NonInteractive`, output as UTF-8 without ANSI colour. Add `--pwsh` for PowerShell 7.
 - Up to about 1,000 characters of script: one `-EncodedCommand` call (UTF-16LE base64).
-- Longer: uploads the script in chunks to `%TEMP%\parallels-ps-*` in the guest, runs it as a script block, and deletes the chunks, also when the run cannot start or is interrupted with Ctrl-C (as far as the guest can still be reached). No shared folder, no `.ps1` execution policy involved.
+- Longer: uploads the script in chunks to `%TEMP%\parallels-ps-*` in the guest, runs it as a script block, and deletes the chunks, also when the run cannot start or is interrupted with Ctrl-C (as far as the guest can still be reached; that delete call is given up after 20 seconds). No shared folder, no `.ps1` execution policy involved.
 - The script must be UTF-8. Anything else (an old Latin-1 or a UTF-16 file) is refused with exit 2 before it is sent.
 - The script runs as its own script block, so `param()`, `[CmdletBinding()]` and `using namespace` work at the top of a file. The helper passes no arguments to it: parameters get their defaults.
 - A script that leaves early with `return` right after a failed command exits 0. Use `exit 1` where that matters.

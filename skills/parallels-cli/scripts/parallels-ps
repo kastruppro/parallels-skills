@@ -89,6 +89,8 @@ id="parallels-ps-$$-$(date +%s)"
 uploaded=0
 # shellcheck disable=SC2329 # both are reached through the traps below
 cleanup_guest() {
+  # The clean-up ignores signals, so a guest that hangs must not keep the helper alive.
+  limit=${PARALLELS_PS_CLEANUP_SECONDS:-20}
   prl cmd.exe /d /c "del /q \"%TEMP%\\$id.*\"" >/dev/null 2>&1 || true
 }
 # shellcheck disable=SC2329
@@ -103,13 +105,23 @@ trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+limit=''
+# prlctl, with a time limit when one is set; macOS has no timeout command.
+prlctl_limited() {
+  if [ -n "$limit" ] && command -v perl >/dev/null 2>&1; then
+    perl -e 'alarm shift; exec @ARGV' "$limit" prlctl "$@"
+  else
+    prlctl "$@"
+  fi
+}
+
 # Retry only Parallels transport errors (PrlJob_*: Invalid argument, about 1 in 10 calls on
 # Parallels 27): in testing those calls never started in the guest, so a retry cannot run twice.
 prl() {
   attempt=1
   while :; do
     status=0
-    prlctl exec "$vm" --current-user "$@" </dev/null 2>"$err" || status=$?
+    prlctl_limited exec "$vm" --current-user "$@" </dev/null 2>"$err" || status=$?
     if [ "$status" -ne 0 ] && [ "$attempt" -lt 5 ] &&
       grep -q '^PrlJob_[A-Za-z]*: Invalid argument' "$err"; then
       attempt=$((attempt + 1))
