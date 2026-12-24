@@ -91,6 +91,7 @@ uploaded=0
 cleanup_guest() {
   # The clean-up ignores signals, so a guest that hangs must not keep the helper alive.
   limit=${PARALLELS_PS_CLEANUP_SECONDS:-20}
+  [ "$limit" -gt 0 ] 2>/dev/null || limit=20
   prl cmd.exe /d /c "del /q \"%TEMP%\\$id.*\"" >/dev/null 2>&1 || true
 }
 # shellcheck disable=SC2329
@@ -122,7 +123,8 @@ prl() {
   while :; do
     status=0
     prlctl_limited exec "$vm" --current-user "$@" </dev/null 2>"$err" || status=$?
-    if [ "$status" -ne 0 ] && [ "$attempt" -lt 5 ] &&
+    # 142 is the time limit: another try would start it again.
+    if [ "$status" -ne 0 ] && [ "$status" -ne 142 ] && [ "$attempt" -lt 5 ] &&
       grep -q '^PrlJob_[A-Za-z]*: Invalid argument' "$err"; then
       attempt=$((attempt + 1))
       sleep 1

@@ -23,7 +23,7 @@ if [ "$1" = cmd.exe ]; then
   case $cmd in
     del*)
       echo del >>"$FAKE/calls"
-      [ "${FAKE_HANG_DEL:-}" != 1 ] || exec sleep 60
+      [ "${FAKE_HANG_DEL:-}" != 1 ] || { echo "PrlJob_Fake: Invalid argument" >&2; exec sleep 60; }
       chmod u+w "$FAKE/guest"
       [ "${FAKE_NO_DEL:-}" != 1 ] || exit 9
       # a second Ctrl-C reaches the helper and its delete call alike
@@ -252,7 +252,12 @@ pad "$s"
 export FAKE_NO_SHELL=1 FAKE_HANG_DEL=1 PARALLELS_PS_CLEANUP_SECONDS=2
 start=$(date +%s)
 run "$s"
-check 'hanging delete: exit code, given up in time' "$status $([ $(($(date +%s) - start)) -lt 40 ] && echo yes)" '127 yes'
+check 'hanging delete: exit code, one try, given up in time' "$status $(calls del) $([ $(($(date +%s) - start)) -lt 40 ] && echo yes)" '127 1 yes'
+# 0 would switch the limit off
+PARALLELS_PS_CLEANUP_SECONDS=0
+start=$(date +%s)
+run "$s"
+check 'hanging delete, limit 0: given up in time' "$([ $(($(date +%s) - start)) -lt 40 ] && echo yes)" yes
 unset FAKE_NO_SHELL FAKE_HANG_DEL PARALLELS_PS_CLEANUP_SECONDS
 
 # the doctor goes on to the chosen VM when the network list fails (the fake prlsrvctl does)
