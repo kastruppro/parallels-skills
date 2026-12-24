@@ -30,7 +30,7 @@ Keep the shell payload a single guest argument. Quoting passes through the host 
 
 For any PowerShell in a Windows guest, use `sh "$SKILL_DIR/scripts/parallels-ps" --vm "$VM" [file]` (script on stdin when no file is given) instead of `-Command`. It needs no shared folder and no execution-policy change. Details and examples: [windows-examples.md](windows-examples.md).
 
-`prlctl exec` occasionally fails with `PrlJob_Wait`, `PrlJob_GetResult` or `PrlJob_GetRetCode: Invalid argument` (about 1 in 10 calls on Parallels 27). In testing those calls never reached the guest, so rerunning the same command is safe; `parallels-ps` does this itself.
+`prlctl exec` occasionally fails with `PrlJob_Wait`, `PrlJob_GetResult` or `PrlJob_GetRetCode: Invalid argument` (about 1 in 10 calls on Parallels Desktop 27.1.0, measured 2026-11-05). In testing those calls never reached the guest, so rerunning the same command is safe; `parallels-ps` does this itself.
 
 Avoid `--password`: process listings and logs can expose it. Prefer `--current-user` when a suitable guest session exists, interactive authentication, or an approved external secret mechanism.
 

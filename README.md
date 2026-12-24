@@ -7,8 +7,9 @@ for Mac and its Linux or Windows virtual machines through the official `prlctl` 
 command-line tools. Your agent discovers VMs instead of guessing names, reads local `--help`
 before changing anything, and verifies every change with a fresh read.
 
-Works with Claude Code, Codex, Cursor, Gemini CLI, Antigravity, GitHub Copilot, OpenCode and
-any other agent that reads [Agent Skills](https://agentskills.io).
+Should work with Claude Code, Codex, Cursor, Gemini CLI, Antigravity, GitHub Copilot, OpenCode
+and any other agent that reads [Agent Skills](https://agentskills.io). No test with a particular
+agent is recorded.
 
 ## Skills
 
@@ -68,6 +69,14 @@ be lost, your confirmation. Passwords and keys are never put on the command line
 
 - macOS with Parallels Desktop; `prlctl` and `prlsrvctl` in `PATH`.
 - Parallels Tools in guests for guest command execution.
+
+## Tested with
+
+- The command-line limit and the transient transport errors that `parallels-ps` works around:
+  measured 2026-11-05 with Parallels Desktop 27.1.0 (58756), a Windows 11 ARM64 guest
+  (10.0.26300), Windows PowerShell 5.1.26100 and PowerShell 7.6.9. macOS version: not recorded.
+- The offline test of `parallels-ps` and `parallels-doctor`: 2026-12-24, macOS, PowerShell 7.7.1,
+  fake `prlctl`. The helper has not been run through Parallels since the changes of that day.
 
 ## Credits
 
