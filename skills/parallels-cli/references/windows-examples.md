@@ -46,6 +46,7 @@ What it does:
 - The script runs as its own script block, so `param()`, `[CmdletBinding()]` and `using namespace` work at the top of a file. The helper passes no arguments to it: parameters get their defaults.
 - A script that leaves early with `return` right after a failed command exits 0. Use `exit 1` where that matters.
 - Turns PowerShell's CLIXML error stream into plain text and returns the script's exit code (`exit 3` gives 3; an unhandled `throw` or a failed last command gives 1, also when that command is a program with its own code).
+- macOS keeps only the low 8 bits of an exit code, so Windows codes over 255 arrive as another number (3010 as 194, 1536 as 0). Where the code matters, print it in the script (`$LASTEXITCODE`) and read the output.
 - Retries only Parallels transport errors (`PrlJob_*: Invalid argument`) that never reached the guest.
 
 Write scripts with single-quoted PowerShell literals for paths (`'C:\Program Files'`) and keep the host here-doc quoted (`<<'EOF'`). Do not build your own base64 pipeline or copy `.ps1` files through a shared folder.
