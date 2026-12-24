@@ -23,6 +23,7 @@ if [ "$1" = cmd.exe ]; then
   case $cmd in
     del*)
       echo del >>"$FAKE/calls"
+      [ "${FAKE_NO_DEL:-}" != 1 ] || exit 9
       name=${cmd#*\%TEMP%\\}
       rm -f "$FAKE/guest/${name%%\**}"*
       ;;
@@ -102,6 +103,23 @@ pad "$s"
 run "$s"
 check "long script: uploaded, run, nothing left" "$status $(calls run) $(left)" '0 1 0'
 check "long script: more than one call" "$([ "$(calls upload)" -ge 1 ] && echo yes)" yes
+
+# uploaded pieces never stay behind, and cleaning up does not change the exit code
+printf '"x"\n' >"$s"
+pad "$s"
+export FAKE_NO_SHELL=1
+run "$s"
+check 'start fails: exit code, pieces left' "$status $(left)" '127 0'
+export FAKE_NO_DEL=1
+run "$s"
+check 'start fails, delete fails too: exit code' "$status $(calls del)" '127 1'
+unset FAKE_NO_SHELL FAKE_NO_DEL
+export FAKE_INTERRUPT=1
+run "$s"
+check 'Ctrl-C during upload: exit code, run, pieces left' "$status $(calls run) $(left)" '130 0 0'
+unset FAKE_INTERRUPT
+run "$s"
+check 'good run: no extra delete call' "$status $(calls del)" '0 0'
 
 # a file that is not UTF-8 is refused before anything reaches the guest
 refused() {

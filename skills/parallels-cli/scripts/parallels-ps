@@ -83,7 +83,22 @@ script="$prelude
 $block"
 
 err=$(mktemp -t parallels-ps)
-trap 'rm -f "$err"' EXIT
+id="parallels-ps-$$-$(date +%s)"
+uploaded=0
+# shellcheck disable=SC2329 # both are reached through the traps below
+cleanup_guest() {
+  prl cmd.exe /d /c "del /q \"%TEMP%\\$id.*\"" >/dev/null 2>&1 || true
+}
+# shellcheck disable=SC2329
+cleanup() {
+  if [ "$uploaded" = 1 ]; then cleanup_guest; fi
+  rm -f "$err"
+}
+# Runs on every way out; the shell keeps the exit code it left with.
+trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # Retry only Parallels transport errors (PrlJob_*: Invalid argument, about 1 in 10 calls on
 # Parallels 27): in testing those calls never started in the guest, so a retry cannot run twice.
@@ -149,19 +164,14 @@ if [ "${#enc}" -le 3400 ]; then
   exit "$status"
 fi
 
-id="parallels-ps-$$-$(date +%s)"
-cleanup_guest() {
-  prl cmd.exe /d /c "del /q \"%TEMP%\\$id.*\"" >/dev/null 2>&1 || true
-}
-
 # One file per chunk, written with overwrite, so a retried chunk cannot be duplicated.
 # Base64 holds only A-Z a-z 0-9 + / = and needs no quoting in cmd.
 parts=0
+uploaded=1
 for chunk in $(printf '%s' "$user" | base64 | tr -d '\n' | fold -w 3600); do
   parts=$((parts + 1))
   if ! prl cmd.exe /d /c ">\"%TEMP%\\$id.$(printf '%05d' "$parts")\" echo $chunk"; then
     printf '%s\n' "error: upload of chunk $parts failed" >&2
-    cleanup_guest
     exit 1
   fi
 done
@@ -181,4 +191,6 @@ EOF
 
 status=0
 prl "$shell" -NoProfile -NonInteractive -EncodedCommand "$(encode_ps "$runner")" || status=$?
+# A run that succeeded has removed the chunks itself. One that failed may never have started.
+if [ "$status" -eq 0 ]; then uploaded=0; fi
 exit "$status"
