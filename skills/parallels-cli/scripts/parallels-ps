@@ -57,7 +57,9 @@ fi
 # UTF-8 output so non-ASCII text survives (the guest console code page is not UTF-8), and no
 # ANSI colour in PowerShell 7 table output; $PSStyle does not exist in Windows PowerShell 5.1.
 prelude="\$ProgressPreference = 'SilentlyContinue'; [Console]::OutputEncoding = [Text.UTF8Encoding]::new(\$false); if (\$PSStyle) { \$PSStyle.OutputRendering = 'PlainText' }"
-user=$(cat -- "$src")
+[ "$src" = '-' ] || exec <"$src"
+# The shell drops NUL bytes; as byte 377 they make the UTF-8 check below fail instead.
+user=$(LC_ALL=C tr '\000' '\377')
 # A UTF-8 byte order mark would end up in the middle of the script, as part of the first word.
 user=${user#"$(printf '\357\273\277')"}
 

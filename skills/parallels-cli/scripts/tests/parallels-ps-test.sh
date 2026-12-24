@@ -199,6 +199,15 @@ if need_pwsh 'locked pieces'; then
   chmod u+w "$work/guest"
 fi
 
+# NUL bytes (UTF-16 without a mark) are refused before the shell drops them
+printf 'e\000x\000i\000t\000\n\000' >"$s"
+refused 'UTF-16 script without BOM'
+status=0
+sh "$scripts/parallels-ps" --vm test-vm <"$s" >/dev/null 2>&1 || status=$?
+check 'UTF-16 on stdin: refused' "$status $(calls run)" '2 0'
+run "$work/missing.ps1"
+check 'missing file: fails, nothing sent' "$([ "$status" -ne 0 ] && echo failed) $(calls run)" 'failed 0'
+
 # the doctor goes on to the chosen VM when the network list fails (the fake prlsrvctl does)
 status=0
 sh "$scripts/parallels-doctor" --vm test-vm >"$work/out" 2>&1 || status=$?
