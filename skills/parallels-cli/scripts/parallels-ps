@@ -183,6 +183,7 @@ done
 runner=$(cat <<EOF
 $prelude
 & ([ScriptBlock]::Create((& {
+\$ErrorActionPreference = 'Stop'
 \$parts = @(Get-ChildItem -LiteralPath \$env:TEMP -Filter '$id.*' | Sort-Object Name)
 try {
   if (\$parts.Count -ne $parts) { throw "expected $parts uploaded chunks, found \$(\$parts.Count)" }

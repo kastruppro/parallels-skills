@@ -46,6 +46,7 @@ if [ "${FAKE_NO_SHELL:-}" = 1 ]; then
 fi
 [ "${FAKE_UNREADABLE:-}" != 1 ] || chmod 000 "$FAKE/guest/"*
 [ "${FAKE_LOCKED:-}" != 1 ] || chmod a-w "$FAKE/guest"
+[ "${FAKE_EMPTY:-}" != 1 ] || for f in "$FAKE/guest/"*; do : >"$f"; done
 for enc; do :; done
 printf '%s' "$enc" | base64 -D | iconv -f UTF-16LE -t UTF-8 >"$FAKE/sent.ps1"
 [ -n "$FAKE_PWSH" ] || exit 0
@@ -231,6 +232,18 @@ export LC_ALL=ja_JP.SJIS
 run "$s"
 check 'SJIS locale: exit code, one run' "$status $(calls run)" '0 1'
 unset LC_ALL
+
+# an empty piece (a full guest disk) must never end as success
+printf '"ran"\n' >"$s"
+pad "$s"
+if need_pwsh 'empty piece'; then
+  export FAKE_EMPTY=1
+  run "$s"
+  check 'empty piece: exit code, output, pieces left' "$status [$out] $(left)" '1 [] 0'
+  unset FAKE_EMPTY
+fi
+# the runner's own error setting does not reach the user's script
+both 'error preference' '0 Continue' '"$ErrorActionPreference"'
 
 # the doctor goes on to the chosen VM when the network list fails (the fake prlsrvctl does)
 status=0
