@@ -23,6 +23,7 @@ if [ "$1" = cmd.exe ]; then
   case $cmd in
     del*)
       echo del >>"$FAKE/calls"
+      chmod u+w "$FAKE/guest"
       [ "${FAKE_NO_DEL:-}" != 1 ] || exit 9
       name=${cmd#*\%TEMP%\\}
       rm -f "$FAKE/guest/${name%%\**}"*
@@ -42,6 +43,7 @@ if [ "${FAKE_NO_SHELL:-}" = 1 ]; then
   exit 127
 fi
 [ "${FAKE_UNREADABLE:-}" != 1 ] || chmod 000 "$FAKE/guest/"*
+[ "${FAKE_LOCKED:-}" != 1 ] || chmod a-w "$FAKE/guest"
 for enc; do :; done
 printf '%s' "$enc" | base64 -D | iconv -f UTF-16LE -t UTF-8 >"$FAKE/sent.ps1"
 [ -n "$FAKE_PWSH" ] || exit 0
@@ -185,6 +187,15 @@ if need_pwsh 'unreadable piece'; then
   run "$s"
   check 'unreadable piece: exit code, output, pieces left' "$status [$out] $(left)" '1 [] 0'
   unset FAKE_UNREADABLE
+fi
+
+# pieces the runner cannot delete: the script does not run and the helper deletes them
+if need_pwsh 'locked pieces'; then
+  export FAKE_LOCKED=1
+  run "$s"
+  check 'locked pieces: exit code, output, pieces left' "$status [$out] $(left)" '1 [] 0'
+  unset FAKE_LOCKED
+  chmod u+w "$work/guest"
 fi
 
 # the doctor goes on to the chosen VM when the network list fails (the fake prlsrvctl does)

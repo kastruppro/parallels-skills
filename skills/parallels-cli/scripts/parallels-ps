@@ -183,7 +183,7 @@ try {
   if (\$parts.Count -ne $parts) { throw "expected $parts uploaded chunks, found \$(\$parts.Count)" }
   \$b64 = -join (\$parts | ForEach-Object { (Get-Content -LiteralPath \$_.FullName -Raw -ErrorAction Stop).Trim() })
 } finally {
-  \$parts | Remove-Item -Force
+  \$parts | Remove-Item -Force -ErrorAction Stop
 }
 & ([ScriptBlock]::Create([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(\$b64))))
 EOF
