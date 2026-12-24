@@ -18,7 +18,7 @@ skills/parallels-cli/SKILL.md                  the skill; `name` in frontmatter 
 skills/parallels-cli/references/               topic guides, loaded on demand from SKILL.md
 skills/parallels-cli/scripts/parallels-doctor  read-only host and VM inventory (POSIX sh)
 skills/parallels-cli/scripts/parallels-ps      runs PowerShell in a Windows guest without quoting/length limits
-skills/parallels-cli/scripts/tests/            smoke test for parallels-ps against a real Windows VM
+skills/parallels-cli/scripts/tests/            offline test (fake prlctl) and a smoke test against a real Windows VM
 skills/parallels-cli/agents/openai.yaml        Codex UI metadata for the skill
 .claude-plugin/plugin.json                     Claude Code plugin "parallels" (skills only)
 .claude-plugin/marketplace.json                marketplace "parallels-skills", one plugin, source "./"
@@ -51,6 +51,9 @@ npx skills add ./ --list
 
 # plugin + marketplace manifests
 claude plugin validate .
+
+# offline test with a fake prlctl; needs no Parallels, runs the PowerShell locally if pwsh is installed
+sh skills/parallels-cli/scripts/tests/parallels-ps-test.sh
 
 # script syntax, a read-only doctor run, and the parallels-ps smoke test. The last three commands
 # need a Mac with Parallels Desktop and a running Windows VM; without that, report them as not run
