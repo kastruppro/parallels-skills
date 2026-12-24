@@ -77,6 +77,9 @@ be lost, your confirmation. Passwords and keys are never put on the command line
   (10.0.26300), Windows PowerShell 5.1.26100 and PowerShell 7.6.9. macOS version: not recorded.
 - The offline test of `parallels-ps` and `parallels-doctor`: 2026-12-24, macOS, PowerShell 7.7.1,
   fake `prlctl`. The helper has not been run through Parallels since the changes of that day.
+- The PowerShell text that `parallels-ps` sends, short and long (exit codes, `param`, byte order
+  mark, quote characters): 2026-12-24, Windows PowerShell 5.1.26100 on Windows 11 25H2
+  (26200.10075), over SSH instead of `prlctl`.
 
 ## Credits
 
