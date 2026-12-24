@@ -101,7 +101,9 @@ check "short script: one run, no upload" "$status $(calls run) $(calls upload)" 
 if need_pwsh 'short script output'; then check "short script output" "$out" 'hello'; fi
 pad "$s"
 run "$s"
-check "long script: uploaded, run, nothing left" "$status $(calls run) $(left)" '0 1 0'
+check "long script: uploaded and run" "$status $(calls run)" '0 1'
+# the runner removes the chunks, so this needs a fake that can run it
+if need_pwsh 'long script leaves nothing'; then check "long script leaves nothing" "$(left)" 0; fi
 check "long script: more than one call" "$([ "$(calls upload)" -ge 1 ] && echo yes)" yes
 
 # uploaded pieces never stay behind, and cleaning up does not change the exit code
