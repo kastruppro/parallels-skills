@@ -75,7 +75,7 @@ run() {
   sh "$scripts/parallels-ps" --vm test-vm "$@" "$file" >"$work/out" 2>"$work/err" || status=$?
   out=$(tr -d '\r' <"$work/out")
 }
-calls() { grep -c "^$1\$" "$work/calls" 2>/dev/null || true; }
+calls() { cat "$work/calls" 2>/dev/null | grep -c "^$1\$" || true; }
 left() { find "$work/guest" -type f | wc -l | tr -d ' '; }
 # pad <file>: comment lines that push a script past the short limit
 pad() {
