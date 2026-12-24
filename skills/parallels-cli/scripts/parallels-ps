@@ -176,8 +176,10 @@ for chunk in $(printf '%s' "$user" | base64 | tr -d '\n' | fold -w 3600); do
   fi
 done
 
+# The reading has a scope of its own, so its variables are not visible to the user's script.
 runner=$(cat <<EOF
 $prelude
+& ([ScriptBlock]::Create((& {
 \$parts = @(Get-ChildItem -LiteralPath \$env:TEMP -Filter '$id.*' | Sort-Object Name)
 try {
   if (\$parts.Count -ne $parts) { throw "expected $parts uploaded chunks, found \$(\$parts.Count)" }
@@ -185,7 +187,8 @@ try {
 } finally {
   \$parts | Remove-Item -Force -ErrorAction Stop
 }
-& ([ScriptBlock]::Create([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(\$b64))))
+[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String(\$b64))
+})))
 EOF
 )
 

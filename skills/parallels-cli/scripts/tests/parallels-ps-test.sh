@@ -177,6 +177,7 @@ both 'missing mandatory parameter' '1 ' 'param([Parameter(Mandatory)]$a)
 both 'quote characters' "0 ' ‘ ’ ‚ ‛" "@'
 ' ‘ ’ ‚ ‛
 '@"
+both 'no runner variables' '0 clean' 'if ($b64 -or $parts) { exit 7 }; "clean"'
 both 'trailing backtick' '1 ' 'Get-Item /nope-1 `'
 
 # a piece the runner cannot read must never end as success
