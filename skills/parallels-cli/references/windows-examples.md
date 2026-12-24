@@ -40,9 +40,11 @@ sh "$PS" --vm "$VM" ./inventory.ps1     # a host-side script file of any length
 What it does:
 
 - Runs as `--current-user` with `-NoProfile -NonInteractive`, output as UTF-8 without ANSI colour. Add `--pwsh` for PowerShell 7.
-- Up to about 1,100 characters of script: one `-EncodedCommand` call (UTF-16LE base64).
+- Up to about 1,000 characters of script: one `-EncodedCommand` call (UTF-16LE base64).
 - Longer: uploads the script in chunks to `%TEMP%\parallels-ps-*` in the guest, runs it as a script block, and deletes the chunks. No shared folder, no `.ps1` execution policy involved.
-- Turns PowerShell's CLIXML error stream into plain text and returns the script's exit code (`exit 3` gives 3, an unhandled `throw` gives 1).
+- The script runs as its own script block, so `param()`, `[CmdletBinding()]` and `using namespace` work at the top of a file. The helper passes no arguments to it: parameters get their defaults.
+- A script that leaves early with `return` right after a failed command exits 0. Use `exit 1` where that matters.
+- Turns PowerShell's CLIXML error stream into plain text and returns the script's exit code (`exit 3` gives 3; an unhandled `throw` or a failed last command gives 1, also when that command is a program with its own code).
 - Retries only Parallels transport errors (`PrlJob_*: Invalid argument`) that never reached the guest.
 
 Write scripts with single-quoted PowerShell literals for paths (`'C:\Program Files'`) and keep the host here-doc quoted (`<<'EOF'`). Do not build your own base64 pipeline or copy `.ps1` files through a shared folder.

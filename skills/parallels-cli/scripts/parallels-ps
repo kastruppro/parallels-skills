@@ -57,8 +57,22 @@ fi
 # UTF-8 output so non-ASCII text survives (the guest console code page is not UTF-8), and no
 # ANSI colour in PowerShell 7 table output; $PSStyle does not exist in Windows PowerShell 5.1.
 prelude="\$ProgressPreference = 'SilentlyContinue'; [Console]::OutputEncoding = [Text.UTF8Encoding]::new(\$false); if (\$PSStyle) { \$PSStyle.OutputRendering = 'PlainText' }"
+user=$(cat -- "$src")
+
+# The user's text stays alone in its own script block, so that param(), [CmdletBinding()] and using
+# can be its first statement. $? of its last command can only be read inside the block; the two
+# newlines also end a trailing backtick.
+# shortcut: a script that leaves by "return" right after a failed command exits 0, fix when
+# PowerShell lets a caller read a script block's $?.
+user="$user
+
+if (-not \$?) { exit 1 }"
+
+# The text as a PowerShell string literal; PowerShell also ends one at the typographic quotes.
+block="& ([ScriptBlock]::Create('$(printf '%s\n' "$user" |
+  sed "s/'/''/g; s/‘/‘‘/g; s/’/’’/g; s/‚/‚‚/g; s/‛/‛‛/g")'))"
 script="$prelude
-$(cat -- "$src")"
+$block"
 
 err=$(mktemp -t parallels-ps)
 trap 'rm -f "$err"' EXIT
@@ -135,7 +149,7 @@ cleanup_guest() {
 # One file per chunk, written with overwrite, so a retried chunk cannot be duplicated.
 # Base64 holds only A-Z a-z 0-9 + / = and needs no quoting in cmd.
 parts=0
-for chunk in $(printf '%s' "$script" | base64 | tr -d '\n' | fold -w 3600); do
+for chunk in $(printf '%s' "$user" | base64 | tr -d '\n' | fold -w 3600); do
   parts=$((parts + 1))
   if ! prl cmd.exe /d /c ">\"%TEMP%\\$id.$(printf '%05d' "$parts")\" echo $chunk"; then
     printf '%s\n' "error: upload of chunk $parts failed" >&2

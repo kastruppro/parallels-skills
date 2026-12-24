@@ -102,5 +102,35 @@ run "$s"
 check "long script: uploaded, run, nothing left" "$status $(calls run) $(left)" '0 1 0'
 check "long script: more than one call" "$([ "$(calls upload)" -ge 1 ] && echo yes)" yes
 
+# exit codes and script files with their own first statement, short and long alike
+both() { # both <name> <expected "status output"> <script>
+  need_pwsh "$1" || return 0
+  printf '%s\n' "$3" >"$s"
+  run "$s"
+  check "$1, short" "$status $out" "$2"
+  pad "$s"
+  run "$s"
+  check "$1, long" "$status $out" "$2"
+}
+both 'last command fails' '1 ' 'Get-Item /nope-1'
+both 'failing command in a block' '1 ' 'if ($true) { Get-Item /nope-1 }'
+both "last program's code" '1 ' "& '$pwsh' -NoProfile -c 'exit 7'"
+both 'exit N' '4 ' 'exit 4'
+both 'throw' '1 ' 'throw "boom"'
+both 'earlier failure only' '0 ok' 'Get-Item /nope-1; "ok"'
+both 'param block' '0 [x][]' 'param($a = "x", $b)
+"[$a][$b]"'
+both 'CmdletBinding' '0 x' '[CmdletBinding()]
+param($a = "x")
+$a'
+both 'using namespace' '0 0' 'using namespace System.Text
+[StringBuilder]::new().Length'
+both 'missing mandatory parameter' '1 ' 'param([Parameter(Mandatory)]$a)
+"ran"'
+both 'quote characters' "0 ' ‘ ’ ‚ ‛" "@'
+' ‘ ’ ‚ ‛
+'@"
+both 'trailing backtick' '1 ' 'Get-Item /nope-1 `'
+
 printf '%s\n' "failures: $failures"
 [ "$failures" -eq 0 ]
