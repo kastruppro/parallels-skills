@@ -78,8 +78,10 @@ be lost, your confirmation. Passwords and keys are never put on the command line
 - The offline test of `parallels-ps` and `parallels-doctor`: 2026-12-24, macOS, PowerShell 7.7.1,
   fake `prlctl`. The helper has not been run through Parallels since the changes of that day.
 - The PowerShell text that `parallels-ps` sends, short and long (exit codes, `param`, byte order
-  mark, quote characters): 2026-12-24, Windows PowerShell 5.1.26100 on Windows 11 25H2
-  (26200.10075), over SSH instead of `prlctl`.
+  mark, quote characters, cut-off scripts), and the long runner with an unreadable, empty or
+  locked chunk: 2026-12-24, Windows PowerShell 5.1.26100 on Windows 11 25H2 (26200.10075), over
+  SSH instead of `prlctl`. The delete call from the Mac and its time limit were tested with the
+  fake only.
 
 ## Credits
 
