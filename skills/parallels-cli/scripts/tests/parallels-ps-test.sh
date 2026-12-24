@@ -41,6 +41,7 @@ if [ "${FAKE_NO_SHELL:-}" = 1 ]; then
   echo 'fake: program not found' >&2
   exit 127
 fi
+[ "${FAKE_UNREADABLE:-}" != 1 ] || chmod 000 "$FAKE/guest/"*
 for enc; do :; done
 printf '%s' "$enc" | base64 -D | iconv -f UTF-16LE -t UTF-8 >"$FAKE/sent.ps1"
 [ -n "$FAKE_PWSH" ] || exit 0
@@ -175,6 +176,16 @@ both 'quote characters' "0 ' ‘ ’ ‚ ‛" "@'
 ' ‘ ’ ‚ ‛
 '@"
 both 'trailing backtick' '1 ' 'Get-Item /nope-1 `'
+
+# a piece the runner cannot read must never end as success
+printf '"ran"\n' >"$s"
+pad "$s"
+if need_pwsh 'unreadable piece'; then
+  export FAKE_UNREADABLE=1
+  run "$s"
+  check 'unreadable piece: exit code, output, pieces left' "$status [$out] $(left)" '1 [] 0'
+  unset FAKE_UNREADABLE
+fi
 
 # the doctor goes on to the chosen VM when the network list fails (the fake prlsrvctl does)
 status=0

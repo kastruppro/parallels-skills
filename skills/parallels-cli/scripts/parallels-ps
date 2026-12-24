@@ -181,7 +181,7 @@ $prelude
 \$parts = @(Get-ChildItem -LiteralPath \$env:TEMP -Filter '$id.*' | Sort-Object Name)
 try {
   if (\$parts.Count -ne $parts) { throw "expected $parts uploaded chunks, found \$(\$parts.Count)" }
-  \$b64 = -join (\$parts | ForEach-Object { (Get-Content -LiteralPath \$_.FullName -Raw).Trim() })
+  \$b64 = -join (\$parts | ForEach-Object { (Get-Content -LiteralPath \$_.FullName -Raw -ErrorAction Stop).Trim() })
 } finally {
   \$parts | Remove-Item -Force
 }
