@@ -1,4 +1,5 @@
 #!/bin/sh
+# shellcheck disable=SC2016 # the cases are PowerShell text
 # Offline test for parallels-ps and parallels-doctor. A fake prlctl, first in PATH, decodes what it
 # is sent and, where pwsh is installed, runs it locally with %TEMP% pointing at a temp folder.
 # It says nothing about Windows PowerShell 5.1 or Parallels; parallels-ps-smoke.sh does that.
@@ -112,6 +113,18 @@ refused 'short Latin-1 script'
 pad "$s"
 printf '# \370\n' >>"$s"
 refused 'long Latin-1 script'
+
+# the mark that Windows editors put first in a UTF-8 file
+printf '\357\273\277$Path = "C:/Temp/old"\n"[$Path]"\n' >"$s"
+if need_pwsh 'BOM'; then
+  run "$s"
+  check 'BOM, file' "$status $out" '0 [C:/Temp/old]'
+  out=$(sh "$scripts/parallels-ps" --vm test-vm <"$s" 2>/dev/null | tr -d '\r')
+  check 'BOM, stdin' "$out" '[C:/Temp/old]'
+  pad "$s"
+  run "$s"
+  check 'BOM, long' "$status $out" '0 [C:/Temp/old]'
+fi
 
 # exit codes and script files with their own first statement, short and long alike
 both() { # both <name> <expected "status output"> <script>

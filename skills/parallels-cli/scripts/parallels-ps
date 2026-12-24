@@ -58,6 +58,8 @@ fi
 # ANSI colour in PowerShell 7 table output; $PSStyle does not exist in Windows PowerShell 5.1.
 prelude="\$ProgressPreference = 'SilentlyContinue'; [Console]::OutputEncoding = [Text.UTF8Encoding]::new(\$false); if (\$PSStyle) { \$PSStyle.OutputRendering = 'PlainText' }"
 user=$(cat -- "$src")
+# A UTF-8 byte order mark would end up in the middle of the script, as part of the first word.
+user=${user#"$(printf '\357\273\277')"}
 
 # iconv stops at the first bad byte, which would send and run only the start of the script.
 if ! printf '%s' "$user" | iconv -f UTF-8 -t UTF-16LE >/dev/null 2>&1; then
