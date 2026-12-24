@@ -25,6 +25,8 @@ if [ "$1" = cmd.exe ]; then
       echo del >>"$FAKE/calls"
       chmod u+w "$FAKE/guest"
       [ "${FAKE_NO_DEL:-}" != 1 ] || exit 9
+      # a second Ctrl-C reaches the helper and its delete call alike
+      [ "${FAKE_INTERRUPT_DEL:-}" != 1 ] || kill -INT "$PPID" "$$"
       name=${cmd#*\%TEMP%\\}
       rm -f "$FAKE/guest/${name%%\**}"*
       ;;
@@ -207,6 +209,14 @@ sh "$scripts/parallels-ps" --vm test-vm <"$s" >/dev/null 2>&1 || status=$?
 check 'UTF-16 on stdin: refused' "$status $(calls run)" '2 0'
 run "$work/missing.ps1"
 check 'missing file: fails, nothing sent' "$([ "$status" -ne 0 ] && echo failed) $(calls run)" 'failed 0'
+
+# a second Ctrl-C does not stop the clean-up
+printf '"x"\n' >"$s"
+pad "$s"
+export FAKE_INTERRUPT=1 FAKE_INTERRUPT_DEL=1
+run "$s"
+check 'Ctrl-C twice: exit code, pieces left' "$status $(left)" '130 0'
+unset FAKE_INTERRUPT FAKE_INTERRUPT_DEL
 
 # the doctor goes on to the chosen VM when the network list fails (the fake prlsrvctl does)
 status=0

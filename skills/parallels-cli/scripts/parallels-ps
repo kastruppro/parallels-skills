@@ -93,6 +93,7 @@ cleanup_guest() {
 }
 # shellcheck disable=SC2329
 cleanup() {
+  trap '' HUP INT TERM
   if [ "$uploaded" = 1 ]; then cleanup_guest; fi
   rm -f "$err"
 }
