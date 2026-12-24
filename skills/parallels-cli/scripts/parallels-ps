@@ -59,6 +59,12 @@ fi
 prelude="\$ProgressPreference = 'SilentlyContinue'; [Console]::OutputEncoding = [Text.UTF8Encoding]::new(\$false); if (\$PSStyle) { \$PSStyle.OutputRendering = 'PlainText' }"
 user=$(cat -- "$src")
 
+# iconv stops at the first bad byte, which would send and run only the start of the script.
+if ! printf '%s' "$user" | iconv -f UTF-8 -t UTF-16LE >/dev/null 2>&1; then
+  printf '%s\n' "error: the script is not UTF-8; save it as UTF-8" >&2
+  exit 2
+fi
+
 # The user's text stays alone in its own script block, so that param(), [CmdletBinding()] and using
 # can be its first statement. $? of its last command can only be read inside the block; the two
 # newlines also end a trailing backtick.

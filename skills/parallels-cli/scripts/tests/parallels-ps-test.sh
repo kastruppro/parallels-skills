@@ -102,6 +102,17 @@ run "$s"
 check "long script: uploaded, run, nothing left" "$status $(calls run) $(left)" '0 1 0'
 check "long script: more than one call" "$([ "$(calls upload)" -ge 1 ] && echo yes)" yes
 
+# a file that is not UTF-8 is refused before anything reaches the guest
+refused() {
+  run "$s"
+  check "$1: refused" "$status $(calls run) $(calls upload)" '2 0 0'
+}
+printf "Write-Output 'step 1'\n# \370\nthrow 'x'\n" >"$s"
+refused 'short Latin-1 script'
+pad "$s"
+printf '# \370\n' >>"$s"
+refused 'long Latin-1 script'
+
 # exit codes and script files with their own first statement, short and long alike
 both() { # both <name> <expected "status output"> <script>
   need_pwsh "$1" || return 0
