@@ -225,6 +225,13 @@ run "$s"
 check 'Ctrl-C twice: exit code, pieces left' "$status $(left)" '130 0'
 unset FAKE_INTERRUPT FAKE_INTERRUPT_DEL
 
+# the quoting must not depend on the locale of the Mac
+printf '"a"\n' >"$s"
+export LC_ALL=ja_JP.SJIS
+run "$s"
+check 'SJIS locale: exit code, one run' "$status $(calls run)" '0 1'
+unset LC_ALL
+
 # the doctor goes on to the chosen VM when the network list fails (the fake prlsrvctl does)
 status=0
 sh "$scripts/parallels-doctor" --vm test-vm >"$work/out" 2>&1 || status=$?

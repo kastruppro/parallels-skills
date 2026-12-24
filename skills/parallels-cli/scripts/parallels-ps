@@ -80,7 +80,7 @@ user="$user
 
 # The text as a PowerShell string literal; PowerShell also ends one at the typographic quotes.
 block="& ([ScriptBlock]::Create('$(printf '%s\n' "$user" |
-  sed "s/'/''/g; s/‘/‘‘/g; s/’/’’/g; s/‚/‚‚/g; s/‛/‛‛/g")'))"
+  LC_ALL=C sed "s/'/''/g; s/‘/‘‘/g; s/’/’’/g; s/‚/‚‚/g; s/‛/‛‛/g")'))"
 script="$prelude
 $block"
 
