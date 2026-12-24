@@ -61,7 +61,7 @@ fi
 
 printf '%s\n' "Virtual networks"
 if ! prlsrvctl net list --json; then
-  prlsrvctl net list
+  prlsrvctl net list || printf '%s\n' "  (not available)"
 fi
 
 if [ -n "$vm_target" ]; then
